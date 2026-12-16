@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram Parser</title>
+<link rel="stylesheet" href="/static/css/tokens.css">
+<link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+<div class="app">
+  <!-- ============ Sidebar ============ -->
+  <nav class="sidebar" aria-label="Разделы">
+    <div class="brand">Instagram Parser</div>
+    <button class="nav-item" data-page="home" aria-current="page">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7.5 8 2.5l6 5M3.5 6.5V13.5h9V6.5"/></svg>Главная страница</button>
+    <button class="nav-item" data-page="comments">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v8H6l-3 3v-3H2z"/></svg>Комментарии</button>
+    <button class="nav-item" data-page="graph">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="3.5" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/><path d="M5.3 7.1 10.7 4.4M5.3 8.9l5.4 2.7"/></svg>Граф</button>
+
+    <button class="side-job" id="side-job" data-goto="home" hidden>
+      <span class="side-job-head"><span class="spinner" id="side-job-spin"></span><span id="side-job-title">Идёт сбор</span></span>
+      <span class="progress"><span class="progress-bar" id="side-job-bar"></span></span>
+      <span class="side-job-meta" id="side-job-meta"></span>
+    </button>
+  </nav>
+
+  <main class="main">
+    <!-- ============ Главная страница: итоги, сбор, настройки ============ -->
+    <section class="page is-active" id="page-home" aria-labelledby="h-home">
+      <header class="page-header">
+        <div><h1 class="page-title" id="h-home">Главная страница</h1>
+          <p class="page-desc" id="home-status">Загружаю данные…</p></div>
+        <a class="btn" href="/api/export/xlsx" id="home-xlsx" title="Все комментарии и ответы одним файлом">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 12.5h10"/></svg>Скачать Excel</a>
+      </header>
+
+      <section class="totals-panel" aria-labelledby="totals-title">
+        <div class="totals-head">
+          <h2 class="totals-title" id="totals-title">Собранные данные</h2>
+          <span class="totals-caption">Общая статистика по базе</span>
+        </div>
+        <div class="totals" id="totals" role="group" aria-label="Собранные данные"></div>
+      </section>
+
+      <div class="callout callout--warning" id="token-warning" hidden>
+        <span>Чтобы запустить сбор, добавьте токен Apify.</span>
+        <button class="btn btn--sm" id="goto-token">Добавить токен</button>
+      </div>
+
+      <div class="collect-wrap">
+        <div class="collect">
+          <div class="card" id="source-card">
+            <div class="card-head">
+              <h3 class="card-title">Что собирать</h3>
+              <div class="segmented" role="tablist" id="source-tabs">
+                <button role="tab" aria-selected="true" data-src="accounts">Аккаунты</button>
+                <button role="tab" aria-selected="false" data-src="links">Ссылки на посты</button>
+              </div>
+            </div>
+            <div class="stack" id="src-accounts">
+              <div class="acc-filters">
+                <input class="input input--sm" type="search" id="acc-filter" placeholder="Поиск" aria-label="Поиск аккаунта" autocomplete="off">
+                <select class="select select--sm" id="acc-state" aria-label="Показать аккаунты">
+                  <option value="all">Все</option>
+                  <option value="never">Не собирались</option>
+                  <option value="stale">Давно не обновлялись</option>
+                </select>
+              </div>
+              <div class="acc-toolbar">
+                <span id="acc-selected" aria-live="polite">Выбрано 0</span>
+                <span class="acc-links"><button class="link-btn" id="acc-all" title="Отметить все аккаунты, которые сейчас видны в списке">Выбрать все</button><span aria-hidden="true">·</span><button class="link-btn" id="acc-none">Снять выбор</button></span>
+              </div>
+              <div class="acc-groups" id="acc-list"></div>
+              <div class="src-foot">
+              <details class="more add-acc" id="add-acc">
+                <summary><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Добавить аккаунт</summary>
+                <div class="stack">
+                  <div class="field">
+                    <input class="input input--sm" id="acc-add" placeholder="Ник или ссылка на профиль" aria-label="Ник или ссылка на профиль" autocomplete="off">
+                    <p class="field-error" id="acc-add-error" hidden></p>
+                  </div>
+                  <div class="fields-row">
+                    <input class="input input--sm" id="acc-add-title" placeholder="Орган (необязательно)" aria-label="Название органа" autocomplete="off">
+                    <input class="input input--sm" id="acc-add-sphere" placeholder="Сфера (необязательно)" aria-label="Сфера" list="spheres" autocomplete="off">
+                    <datalist id="spheres"></datalist>
+                  </div>
+                  <div class="row">
+                    <button class="btn btn--sm btn--primary" id="acc-add-btn">Добавить</button>
+                  </div>
+                </div>
+              </details>
+              <label class="btn btn--sm btn--ghost file-btn" title="Лист «Аккаунты» с колонками «Орган», «Ник», «Сфера»"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 10V2m0 0L5 5m3-3 3 3M3 12.5h10"/></svg>Загрузить из Excel<input type="file" id="acc-file" accept=".xlsx" hidden></label>
+              </div>
+            </div>
+            <div class="stack" id="src-links" hidden>
+              <textarea class="textarea textarea--tall" id="links" aria-label="Ссылки на посты" placeholder="https://www.instagram.com/p/…/&#10;по одной ссылке в строке"></textarea>
+              <div class="src-foot">
+                <div class="link-check" id="links-check" aria-live="polite"></div>
+                <label class="btn btn--sm btn--ghost file-btn" title="Ссылки на посты из файла .xlsx"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 10V2m0 0L5 5m3-3 3 3M3 12.5h10"/></svg>Загрузить из Excel<input type="file" id="links-file" accept=".xlsx" hidden></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="params-card">
+            <div class="card-head"><h3 class="card-title">Параметры сбора</h3></div>
+            <div class="params">
+              <fieldset class="param-group" id="posts-group">
+                <legend>Посты</legend>
+                <div class="field"><label class="field-label" for="posts-per">Последних постов с каждого аккаунта</label>
+                  <input class="input" type="number" min="1" max="500" id="posts-per" value="10" data-name="Постов с аккаунта">
+                  <p class="field-error" id="posts-per-error" hidden></p></div>
+                <div class="field"><label class="field-label" for="newer">Только посты не старше</label>
+                  <div class="segmented segmented--wrap" role="group" aria-label="Быстрый выбор периода" id="newer-pills">
+                    <button data-days="7" aria-pressed="false">Неделя</button>
+                    <button data-days="30" aria-pressed="false">Месяц</button>
+                    <button data-days="90" aria-pressed="false">3 месяца</button>
+                    <button data-days="0" aria-pressed="true">Без ограничения</button>
+                  </div>
+                  <input class="input" type="date" id="newer" aria-label="Или выберите дату"></div>
+              </fieldset>
+              <fieldset class="param-group">
+                <legend>Комментарии</legend>
+                <div class="field"><label class="field-label" for="engine">Сборщик</label>
+                  <select class="select" id="engine"></select>
+                  <p class="field-hint" id="engine-hint"></p></div>
+                <div class="field"><label class="field-label" for="max-c">Комментариев с одного поста, не больше</label>
+                  <input class="input" type="number" min="1" max="5000" id="max-c" value="50" data-name="Комментариев с поста">
+                  <p class="field-error" id="max-c-error" hidden></p>
+                  <p class="field-hint" id="max-c-hint"></p></div>
+              </fieldset>
+              <fieldset class="param-group" id="replies-group">
+                <legend>Ответы на комментарии</legend>
+                <div class="stack" id="replies-fields">
+                  <label class="check"><input type="checkbox" id="replies" checked>Собирать ответы</label>
+                  <div class="field"><label class="field-label" for="max-r">Ответов на один комментарий, не больше</label>
+                    <input class="input" type="number" min="0" max="200" id="max-r" value="10" data-name="Ответов на комментарий">
+                    <p class="field-error" id="max-r-error" hidden></p></div>
+                </div>
+                <p class="field-hint" id="replies-note" hidden>На бесплатном плане этот сборщик ответы не отдаёт.
+                  <button class="link-btn" id="replies-switch">Переключить на apidojo</button></p>
+              </fieldset>
+              <details class="more" id="advanced">
+                <summary>Дополнительно</summary>
+                <div class="stack">
+                  <div id="pinned-field">
+                    <label class="check" title="Закреплённые посты обычно старые и искажают выборку последних постов"><input type="checkbox" id="skip-pinned" checked>Пропускать закреплённые посты</label>
+                  </div>
+                  <div>
+                    <label class="check"><input type="checkbox" id="force">Собрать заново уже собранные посты</label>
+                    <p class="field-hint">Обычно такие посты пропускаются, чтобы не платить дважды. Включите, чтобы подтянуть новые комментарии</p>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <details class="more plan-box" id="plan-box">
+          <summary>Как пройдёт сбор</summary>
+          <ol class="plan-steps" id="plan"></ol>
+        </details>
+
+        <div class="launch-dock">
+        <div class="launch-bar" id="launch-bar" role="region" aria-label="Запуск сбора">
+          <div class="launch-main">
+            <div class="launch-est" id="estimate"></div>
+            <div class="launch-budget">
+              <span class="budget-title">Контроль расхода</span>
+              <label class="field-label" for="budget">Лимит расхода, $</label>
+              <input class="input input--sm" type="number" min="0" max="1000" step="0.5" id="budget" value="1" data-name="Лимит расхода" aria-describedby="apify-left">
+              <span class="field-hint" id="apify-left"></span>
+            </div>
+          </div>
+          <div class="launch-actions">
+            <div class="row">
+              <button class="btn btn--danger" id="stop" hidden>Остановить</button>
+              <button class="btn btn--primary" id="start">Запустить сбор</button>
+            </div>
+            <p class="launch-reason" id="start-reason" aria-live="polite"></p>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <div class="card" id="job-card" hidden>
+        <div class="row" style="justify-content: space-between">
+          <h2 class="card-title" id="job-stage">—</h2>
+          <span class="badge" id="job-badge">—</span>
+        </div>
+        <div class="stack">
+          <div class="progress" id="job-progress"><div class="progress-bar" id="job-bar"></div></div>
+          <div class="row muted" style="font-size: var(--text-sm)"><span id="job-count"></span><span class="grow"></span><span id="job-live"></span></div>
+          <div class="row" id="job-done" hidden>
+            <button class="btn btn--sm" data-goto="comments">Открыть комментарии</button>
+            <button class="btn btn--sm btn--ghost" data-goto="graph">Открыть граф</button>
+          </div>
+          <details class="more"><summary>Журнал</summary><pre class="log" id="job-log" aria-live="polite"></pre></details>
+        </div>
+      </div>
+
+      <details class="settings" id="settings">
+        <summary><span class="section-title">Настройки</span><span class="badge" id="tok-state">—</span></summary>
+        <div class="grid-2">
+          <div class="card" id="apify">
+            <h3 class="card-title card-title--gap">Токен Apify</h3>
+            <div class="stack">
+              <p class="card-desc">Personal API token из <a href="https://console.apify.com/settings/integrations" target="_blank" rel="noopener">настроек Apify</a>.
+                Хранится в файле .env. <span class="muted mono" id="tok-hint"></span></p>
+              <div class="input-group">
+                <input class="input" type="password" id="tok" placeholder="apify_api_…" autocomplete="off" aria-label="Токен Apify">
+                <button class="btn btn--ghost btn--sm" id="tok-show" type="button" aria-pressed="false">Показать</button>
+              </div>
+              <p class="field-hint" id="tok-usage"></p>
+              <div class="row"><button class="btn btn--primary" id="tok-save">Проверить и сохранить</button>
+                <button class="btn" id="tok-check">Проверить текущий</button></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title card-title--gap">Данные</h3>
+            <div class="stack">
+              <p class="card-desc">Всё хранится на этом компьютере, в папке <span class="mono">data/</span></p>
+              <div class="row">
+                <button class="btn btn--danger" id="clear">Удалить собранные данные…</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+
+    <!-- ============ Граф ============ -->
+    <section class="page page--full" id="page-graph" aria-label="Граф комментариев">
+      <div class="graph-layout" id="graph-layout">
+        <aside class="graph-filters" aria-label="Фильтры графа">
+          <div class="filter-group">
+            <div class="filter-title">Вид</div>
+            <div class="segmented segmented--fill" role="tablist" id="view-tabs">
+              <button role="tab" aria-selected="true" data-view="full" title="Аккаунт → пост → автор">Посты</button>
+              <button role="tab" aria-selected="false" data-view="audience" title="Аккаунт → автор, посты скрыты">Аудитория</button>
+              <button role="tab" aria-selected="false" data-view="replies" title="Только авторы и их ответы друг другу">Ответы</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <label class="filter-title" for="g-search">Найти на графе</label>
+            <div class="search-box">
+              <input class="input input--sm" id="g-search" placeholder="ник или код поста" autocomplete="off"
+                     role="combobox" aria-expanded="false" aria-controls="g-suggest">
+              <div class="suggest" id="g-suggest" role="listbox" hidden></div>
+            </div>
+          </div>
+          <div class="filter-group">
+            <div class="filter-title">Аккаунты <span class="filter-actions"><button class="link-btn" id="g-acc-all">Выбрать все</button> · <button class="link-btn" id="g-acc-none">Снять все</button></span></div>
+            <div class="account-list" id="g-accounts"></div>
+          </div>
+          <details class="more graph-more">
+            <summary>Фильтры</summary>
+            <div class="graph-more-body">
+              <div class="filter-group">
+                <label class="filter-title" for="g-min-c">Комментариев у автора, от <span id="g-min-c-v">1</span></label>
+                <input type="range" id="g-min-c" min="1" max="20" value="1">
+              </div>
+              <div class="filter-group">
+                <label class="filter-title" for="g-min-a">Автор писал под аккаунтами, от <span id="g-min-a-v">1</span></label>
+                <input type="range" id="g-min-a" min="1" max="5" value="1">
+              </div>
+              <div class="filter-group">
+                <label class="filter-title" for="g-top">Самых активных авторов, до <span id="g-top-v">300</span></label>
+                <input type="range" id="g-top" min="20" max="3000" step="20" value="300">
+              </div>
+              <div class="filter-group">
+                <div class="filter-title">Даты комментариев</div>
+                <div class="fields-row">
+                  <input class="input input--sm" type="date" id="g-from" aria-label="С какой даты">
+                  <input class="input input--sm" type="date" id="g-to" aria-label="По какую дату">
+                </div>
+              </div>
+            </div>
+          </details>
+          <div class="filter-group">
+            <div class="filter-title">Отображение</div>
+            <label class="check"><input type="checkbox" id="g-reply-edges" checked>Связи «ответ» между авторами</label>
+            <label class="check"><input type="checkbox" id="g-labels" checked>Подписи узлов</label>
+            <label class="check"><input type="checkbox" id="g-animate" checked>Плавные анимации</label>
+          </div>
+          <div class="filter-group">
+            <div class="filter-title">Скачать граф</div>
+            <div class="row">
+              <button class="btn btn--sm" id="g-png">PNG</button>
+              <a class="btn btn--sm" href="/api/export/graphml" title="Формат GraphML, открывается в Gephi">Для Gephi</a>
+            </div>
+          </div>
+        </aside>
+
+        <div class="graph-canvas-wrap" id="graph-canvas">
+          <div id="cy" role="img" aria-label="Интерактивный граф: аккаунты, посты, авторы комментариев"></div>
+
+          <div class="graph-toolbar">
+            <div class="toolbar-card">
+              <select class="select select--sm" id="g-layout" aria-label="Раскладка" style="width:auto">
+                <option value="fcose">Кластеры</option>
+                <option value="tree">Дерево</option>
+                <option value="rings">Кольца</option>
+              </select>
+              <button class="btn btn--sm btn--ghost" id="g-relayout" title="Разложить заново (R)">Разложить заново</button>
+              <button class="btn btn--sm btn--ghost" id="g-reload" title="Загрузить свежие данные из базы">Обновить данные</button>
+            </div>
+            <div class="graph-chip" id="g-isolate" hidden>
+              <span id="g-isolate-text"></span>
+              <button class="btn btn--sm btn--ghost" id="g-isolate-off" aria-label="Показать весь граф">Показать всё <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+            </div>
+          </div>
+
+          <div class="zoom-controls" role="group" aria-label="Масштаб">
+            <button class="zoom-btn" id="g-zoom-in" title="Приблизить (+)" aria-label="Приблизить">+</button>
+            <button class="zoom-btn" id="g-zoom-out" title="Отдалить (−)" aria-label="Отдалить">−</button>
+            <button class="zoom-btn" id="g-fit" title="Вписать всё (F)" aria-label="Вписать всё">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></button>
+          </div>
+
+          <div class="legend" role="group" aria-label="Легенда: нажмите, чтобы скрыть или показать">
+            <button class="legend-item" data-toggle="account" aria-pressed="true" title="Большой круг, у каждого аккаунта свой цвет"><i class="mark mark--account mark--multi"></i>аккаунт</button>
+            <button class="legend-item" data-toggle="post" aria-pressed="true" title="Квадрат: пост аккаунта, соединён со своим аккаунтом"><i class="mark mark--post"></i>пост</button>
+            <button class="legend-item" data-toggle="author" aria-pressed="true" title="Круг: автор комментариев под одним аккаунтом"><i class="mark mark--author"></i>автор</button>
+            <button class="legend-item" data-toggle="cross" aria-pressed="true" title="Розовый круг: автор пишет под 2 и больше аккаунтами"><i class="mark mark--cross"></i>автор у 2+ аккаунтов</button>
+            <button class="legend-item" data-toggle="reply" aria-pressed="true" title="Пунктирная стрелка: один автор ответил другому"><i class="line line--reply"></i>ответ</button>
+            <span class="legend-note">Чем больше круг, тем больше комментариев</span>
+          </div>
+          <div class="graph-count" id="g-count"></div>
+          <div class="graph-hint" id="g-hint">Клик — подробности · двойной клик — окружение · <kbd>F</kbd> вписать</div>
+          <div class="graph-tooltip" id="g-tip" role="tooltip" hidden></div>
+          <div class="graph-loading" id="g-loading" hidden><span class="spinner"></span>Раскладываю граф…</div>
+          <div class="empty graph-empty" id="g-empty" hidden>
+            <div class="empty-title">Пока нечего показать</div>
+            <div>Соберите комментарии на главной странице или ослабьте фильтры</div>
+          </div>
+          <aside class="detail-panel" id="detail" aria-label="Подробности"></aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Комментарии ============ -->
+    <section class="page" id="page-comments" aria-labelledby="h-comments">
+      <header class="page-header">
+        <div><h1 class="page-title" id="h-comments">Комментарии</h1>
+          <p class="page-desc">Даты по времени Казахстана, UTC+5</p></div>
+        <a class="btn" href="/api/export/xlsx">Скачать Excel</a>
+      </header>
+      <div class="row">
+        <input class="input grow" id="c-q" placeholder="Текст или ник" aria-label="Поиск по тексту или нику" style="max-width: 420px">
+        <select class="select" id="c-account" style="width: 260px"><option value="">Все аккаунты</option></select>
+        <input class="input" id="c-author" placeholder="Автор" style="width: 180px">
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Дата</th><th>Аккаунт</th><th>Пост</th><th>Автор</th><th>Текст</th><th>Лайки</th></tr></thead>
+          <tbody id="c-body"></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="c-total"></span>
+        <div class="row"><button class="btn btn--sm" id="c-prev">Назад</button><button class="btn btn--sm" id="c-next">Дальше</button></div></div>
+    </section>
+
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+<dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog" class="stack">
+    <h2 class="card-title" id="confirm-title"></h2>
+    <div class="modal-body" id="confirm-body"></div>
+    <div class="field" id="confirm-type-field" hidden>
+      <label class="field-label" for="confirm-type" id="confirm-type-label"></label>
+      <input class="input" id="confirm-type" autocomplete="off">
+    </div>
+    <div class="row modal-actions">
+      <button class="btn" value="cancel" id="confirm-cancel">Отмена</button>
+      <button class="btn btn--primary" value="ok" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/static/vendor/cytoscape.min.js"></script>
+<script src="/static/vendor/layout-base.js"></script>
+<script src="/static/vendor/cose-base.js"></script>
+<script src="/static/vendor/cytoscape-fcose.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/layouts.js"></script>
+<script src="/static/js/graph.js"></script>
+</body>
+</html>

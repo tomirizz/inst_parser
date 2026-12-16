@@ -1,0 +1,152 @@
+/* =========================================================================
+   Design tokens — «Комментарии АФМ»
+   Единственный источник значений цвета, отступов, шрифтов, радиусов, теней и
+   анимаций. В components.css и JS используются ТОЛЬКО эти переменные.
+   Документация: DESIGN_SYSTEM.md
+   ========================================================================= */
+
+:root {
+  /* ---- Цвет: нейтральные (шкала 0–900) ---- */
+  --gray-0:   #ffffff;
+  --gray-25:  #fafafb;
+  --gray-50:  #f4f5f7;
+  --gray-100: #e9ebef;
+  --gray-200: #d8dbe2;
+  --gray-300: #b9bec9;
+  --gray-500: #6b7280;
+  --gray-700: #3a404c;
+  --gray-800: #232831;
+  --gray-900: #14171c;
+
+  /* ---- Цвет: бренд ---- */
+  --brand-50:  #e6f3f5;
+  --brand-100: #c8e6eb;
+  --brand-500: #077187;
+  --brand-600: #065e70;
+  --brand-700: #054b5a;
+
+  /* ---- Цвет: семантика ---- */
+  --success-500: #2b8a3e;  --success-50: #ebfbee;
+  --warning-500: #b35c00;  --warning-50: #fff4e6;
+  --danger-500:  #c92a2a;  --danger-50:  #fff5f5;
+
+  /* ---- Цвет: сущности графа (один цвет = один тип везде: граф, чипы, легенда, таблица) ---- */
+  --entity-account: #e8590c;   /* госаккаунт */
+  --entity-post:    #3b5bdb;   /* пост */
+  --entity-author:  #0c8599;   /* автор комментария */
+  --entity-cross:   #c2255c;   /* автор под 2+ аккаунтами */
+  --entity-reply:   #7048e8;   /* связь «ответ автору» */
+
+  /* ---- Категориальная палитра аккаунтов (цвет линий и метки аккаунта в графе) ---- */
+  --cat-1: #e8590c; --cat-2: #1c7ed6; --cat-3: #2b8a3e; --cat-4: #ae3ec9; --cat-5: #f08c00;
+  --cat-6: #0b7285; --cat-7: #d6336c; --cat-8: #5c940d; --cat-9: #5f3dc4; --cat-10: #a61e4d;
+
+  /* ---- Роли (используются компонентами) ---- */
+  --color-bg:            var(--gray-50);
+  --color-surface:       var(--gray-0);
+  --color-surface-sunken:var(--gray-25);
+  --color-border:        var(--gray-100);
+  --color-border-strong: var(--gray-200);
+  --color-text:          var(--gray-900);
+  --color-text-muted:    var(--gray-500);
+  --color-text-subtle:   var(--gray-300);
+  --color-accent:        var(--brand-500);
+  --color-accent-hover:  var(--brand-600);
+  --color-accent-soft:   var(--brand-50);
+  --color-on-accent:     var(--gray-0);
+  --color-focus:         var(--brand-500);
+  --color-graph-bg:      var(--gray-25);
+  --color-edge:          var(--gray-200);
+  --color-graph-dot:     rgba(20, 23, 28, .07);
+
+  /* ---- Типографика ---- */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-xs:  12px;
+  --text-sm:  13px;
+  --text-md:  14px;
+  --text-lg:  16px;
+  --text-xl:  20px;
+  --text-2xl: 24px;
+  --text-figure: 28px;
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semibold:600;
+  --leading-tight:  1.25;
+  --leading-normal: 1.5;
+
+  /* ---- Отступы (шаг 4px) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10:40px;
+
+  /* ---- Размеры ---- */
+  --control-h-sm: 28px;
+  --control-h-md: 36px;
+  --sidebar-w:    200px;
+  --panel-w:      380px;
+
+  /* ---- Границы ---- */
+  --content-max: 1360px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-full: 999px;
+  --border-w: 1px;
+
+  /* ---- Тени (уровни) ---- */
+  --shadow-1: 0 1px 2px rgba(20, 23, 28, .06);
+  --shadow-2: 0 2px 8px rgba(20, 23, 28, .08), 0 1px 2px rgba(20, 23, 28, .04);
+  --shadow-3: 0 8px 24px rgba(20, 23, 28, .08), 0 1px 2px rgba(20, 23, 28, .06);
+
+  /* ---- Движение ---- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 650ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+
+  /* ---- Слои ---- */
+  --z-panel: 10;
+  --z-toast: 100;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg:            #0f1115;
+    --color-surface:       #171a21;
+    --color-surface-sunken:#12151b;
+    --color-border:        #262b35;
+    --color-border-strong: #333a47;
+    --color-text:          #eceef2;
+    --color-text-muted:    #9aa1ae;
+    --color-text-subtle:   #5b6270;
+    --color-accent:        #3aa9bf;
+    --color-accent-hover:  #5cbccf;
+    --color-accent-soft:   #0f2a30;
+    --color-on-accent:     #04191e;
+    --color-graph-bg:      #12151b;
+    --color-edge:          #39404d;
+    --color-graph-dot:     rgba(255, 255, 255, .06);
+    --cat-1: #ff922b; --cat-2: #4dabf7; --cat-3: #51cf66; --cat-4: #da77f2; --cat-5: #ffd43b;
+    --cat-6: #3bc9db; --cat-7: #f783ac; --cat-8: #a9e34b; --cat-9: #9775fa; --cat-10: #e64980;
+    --success-50: #12261a; --warning-50: #2b1f0f; --danger-50: #2c1416;
+    --success-500: #51cf66; --warning-500: #ffa94d; --danger-500: #ff6b6b;
+    --entity-account: #ff8a3d;
+    --entity-post:    #6f8cff;
+    --entity-author:  #22b8cf;
+    --entity-cross:   #f06595;
+    --entity-reply:   #9775fa;
+    --shadow-1: 0 1px 2px rgba(0,0,0,.4);
+    --shadow-2: 0 2px 8px rgba(0,0,0,.45);
+    --shadow-3: 0 12px 32px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+}
