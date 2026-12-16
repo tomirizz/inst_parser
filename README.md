@@ -69,5 +69,4 @@ instagram parser/
 │   └── raw/                   сырые ответы Apify (резервная копия)
 ├── exports/                   выгрузки Excel (появляется после первой выгрузки)
 ├── docs/DESIGN_SYSTEM.md      токены и компоненты интерфейса
-└── legacy/                    прежние консольные скрипты parse_comments.py, build_graph.py
 ```
