@@ -16,6 +16,8 @@
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7.5 8 2.5l6 5M3.5 6.5V13.5h9V6.5"/></svg>Главная страница</button>
     <button class="nav-item" data-page="comments">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v8H6l-3 3v-3H2z"/></svg>Комментарии</button>
+    <button class="nav-item" data-page="destructive">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3M8 11.5v.01"/></svg>Деструктив</button>
     <button class="nav-item" data-page="graph">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="3.5" cy="8" r="2"/><circle cx="12.5" cy="3.5" r="2"/><circle cx="12.5" cy="12.5" r="2"/><path d="M5.3 7.1 10.7 4.4M5.3 8.9l5.4 2.7"/></svg>Граф</button>
 
@@ -361,6 +363,33 @@
       </div>
       <div class="pager"><span id="c-total"></span>
         <div class="row"><button class="btn btn--sm" id="c-prev">Назад</button><button class="btn btn--sm" id="c-next">Дальше</button></div></div>
+    </section>
+
+    <!-- ============ Деструктив (этап 3) ============ -->
+    <section class="page" id="page-destructive" aria-labelledby="h-destructive">
+      <header class="page-header">
+        <div><h1 class="page-title" id="h-destructive">Деструктив</h1>
+          <p class="page-desc" id="d-dict">Комментарии из базы, в которых найдены слова из словаря деструктива</p></div>
+        <div class="row">
+          <label class="btn btn--ghost file-btn" title="Excel с листом «Словарь»: фраза | формы | категория | подтверждение | язык"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 10V2m0 0L5 5m3-3 3 3M3 12.5h10"/></svg>Заменить словарь<input type="file" id="d-dict-file" accept=".xlsx" hidden></label>
+          <a class="btn" href="/api/export/xlsx" id="d-xlsx" title="Все листы, включая «Деструктив»">Скачать Excel</a>
+        </div>
+      </header>
+      <div class="callout callout--warning" id="d-nodict" hidden><span id="d-nodict-text"></span></div>
+      <div class="row" id="d-cats" role="group" aria-label="Категории"></div>
+      <div class="row">
+        <input class="input grow" id="d-q" placeholder="Текст, ник или слово" aria-label="Поиск" style="max-width: 420px">
+        <select class="select" id="d-account" style="width: 260px"><option value="">Все аккаунты</option></select>
+        <label class="check" title="Брать и слова без подтверждения: находок больше, но и ложных больше"><input type="checkbox" id="d-wide">Без подтверждения тоже</label>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Дата</th><th>Аккаунт</th><th>Пост</th><th>Автор</th><th>Текст</th><th>Ключевое слово</th><th>Категория</th><th>Подтверждение</th></tr></thead>
+          <tbody id="d-body"></tbody>
+        </table>
+      </div>
+      <div class="pager"><span id="d-total"></span>
+        <div class="row"><button class="btn btn--sm" id="d-prev">Назад</button><button class="btn btn--sm" id="d-next">Дальше</button></div></div>
     </section>
 
   </main>

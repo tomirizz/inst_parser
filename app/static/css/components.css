@@ -530,3 +530,7 @@ body:has(#page-home.is-active) .toasts { bottom: 140px; }
 .segmented--fill { display: flex; }
 .segmented--fill button { flex: 1 1 0; padding: 0 var(--space-2); white-space: nowrap; }
 .table td.mono { white-space: nowrap; }
+
+/* Деструктив: фильтр по категориям */
+#d-cats { gap: var(--space-2); flex-wrap: wrap; }
+#d-cats .badge { cursor: pointer; }

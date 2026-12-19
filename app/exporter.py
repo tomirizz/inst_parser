@@ -1,4 +1,4 @@
-"""Экспорт: Excel (листы «Посты», «Комментарии», «Авторы»), GraphML для Gephi."""
+"""Экспорт: Excel (листы «Посты», «Комментарии», «Авторы», «Деструктив»), GraphML для Gephi."""
 from __future__ import annotations
 
 import io
@@ -7,9 +7,10 @@ from datetime import datetime, timedelta, timezone
 from xml.sax.saxutils import escape
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 
-from . import store
+from . import destructive, store
 
 COMMENT_HEADERS = ["ссылка на пост", "никнейм автора комментария", "ссылка на профиль автора",
                    "текст комментария", "дата комментария"]
@@ -40,7 +41,7 @@ def _sheet(wb, title, headers, widths):
     return ws
 
 
-def build_xlsx(tz: float = 5, extended: bool = True) -> bytes:
+def build_xlsx(tz: float = 5, extended: bool = True, wide: bool = False) -> bytes:
     wb = Workbook()
     wb.remove(wb.active)
     posts = store.all_posts()
@@ -86,9 +87,31 @@ def build_xlsx(tz: float = 5, extended: bool = True) -> bytes:
             ws.append([u, f"https://www.instagram.com/{u}/", n, len(posts_by[u]), len(accs[u]), ", ".join(sorted(accs[u]))])
         ws.auto_filter.ref = ws.dimensions
 
+    _destructive_sheet(wb, tz, wide)
+
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def _destructive_sheet(wb, tz: float, wide: bool):
+    """Этап 3: лист «Деструктив» (7 колонок задания + аккаунт и дата). Без словаря листа нет."""
+    try:
+        if destructive.dictionary() is None:
+            return
+        rows = destructive.scan(wide)
+    except destructive.DictError:
+        return
+    ws = _sheet(wb, "Деструктив", destructive.HEADERS + ["аккаунт", "дата комментария"],
+                (45, 26, 45, 80, 26, 16, 22, 22, 18))
+    for r in rows:
+        vals = [r["post_url"], r["username"], r["profile"], r["text"], r["keywords"], r["category"],
+                r["confirm"], r["account"], fmt(r["ts"], tz)]
+        ws.append([ILLEGAL_CHARACTERS_RE.sub("", v) if isinstance(v, str) else v for v in vals])
+        for cell in ws[ws.max_row]:
+            if isinstance(cell.value, str) and cell.value.startswith("="):
+                cell.data_type = "s"
+    ws.auto_filter.ref = ws.dimensions
 
 
 def build_graphml() -> str:

@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import exporter, jobs, store
+from . import destructive, exporter, jobs, store
 from .apify_client import ENGINES, ROOT, Apify, ApifyError, clean_username, get_token, normalize_post_url, save_token
 
 STATIC = Path(__file__).parent / "static"
@@ -229,11 +229,49 @@ def clear():
     return {"ok": True}
 
 
+# ------------------------------------------------------------------ этап 3: деструктив
+
+@app.get("/api/destructive")
+def destructive_list(wide: bool = False, category: str = "", account: str = "", q: str = "",
+                     offset: int = 0, limit: int = 100):
+    info = destructive.dict_info()
+    if not info["ok"]:
+        return {"dict": info, "summary": destructive.summary([]), "total": 0, "items": []}
+    rows = destructive.scan(wide)
+    summ = destructive.summary(rows)
+    if category:
+        rows = [r for r in rows if r["category"] == category]
+    if account:
+        rows = [r for r in rows if r["account"] == account]
+    if q:
+        ql = q.lower()
+        rows = [r for r in rows if ql in r["text"].lower() or ql in r["username"].lower() or ql in r["keywords"]]
+    rows.sort(key=lambda r: r["ts"], reverse=True)
+    limit = min(limit, 500)
+    return {"dict": info, "summary": summ, "total": len(rows), "items": rows[offset:offset + limit]}
+
+
+@app.get("/api/destructive/dict")
+def destructive_dict():
+    return destructive.dict_info()
+
+
+@app.post("/api/destructive/dict")
+async def destructive_dict_upload(file: UploadFile = File(...)):
+    p = await _tmp(file)
+    try:
+        return destructive.replace_dict(p)
+    except destructive.DictError as e:
+        raise HTTPException(400, str(e))
+    finally:
+        p.unlink(missing_ok=True)
+
+
 # ------------------------------------------------------------------ экспорт
 
 @app.get("/api/export/xlsx")
-def export_xlsx(tz: float = 5, extended: bool = True):
-    data = exporter.build_xlsx(tz, extended)
+def export_xlsx(tz: float = 5, extended: bool = True, wide: bool = False):
+    data = exporter.build_xlsx(tz, extended, wide)
     name = f"comments_{datetime.now():%Y-%m-%d_%H%M}.xlsx"
     exports = ROOT / "exports"
     exports.mkdir(exist_ok=True)

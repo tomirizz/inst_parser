@@ -293,6 +293,8 @@ async function loadAccounts() {
   const sel = $("#c-account"), keep = sel.value;
   sel.innerHTML = `<option value="">Все аккаунты</option>` + ACCOUNTS.map((a) => `<option value="${esc(a.username)}">${esc(a.title || a.username)} (@${esc(a.username)})</option>`).join("");
   sel.value = keep;
+  const dsel = $("#d-account"), dkeep = dsel.value;
+  dsel.innerHTML = sel.innerHTML; dsel.value = dkeep;
 }
 const accQuery = () => $("#acc-filter").value.trim().toLowerCase();
 const matchQuery = (a, q) => !q || `${a.username} ${a.title || ""} ${a.sphere || ""}`.toLowerCase().includes(q);
@@ -628,6 +630,47 @@ $("#c-account").addEventListener("change", () => { cOffset = 0; loadComments(); 
 $("#c-prev").onclick = () => { cOffset = Math.max(0, cOffset - C_LIMIT); loadComments(); };
 $("#c-next").onclick = () => { cOffset += C_LIMIT; loadComments(); };
 
+/* ---------------- деструктив (этап 3) ---------------- */
+let dOffset = 0, dCat = "", dTimer; const D_LIMIT = 100;
+async function loadDestructive() {
+  const wide = $("#d-wide").checked;
+  const p = new URLSearchParams({ q: $("#d-q").value.trim(), account: $("#d-account").value, category: dCat, wide, offset: dOffset, limit: D_LIMIT });
+  $("#d-xlsx").href = "/api/export/xlsx" + (wide ? "?wide=true" : "");
+  let r;
+  try { r = await api("/api/destructive?" + p); } catch (e) { toast(e.message, "danger"); return; }
+  const info = r.dict, s = r.summary;
+  $("#d-nodict").hidden = info.ok;
+  $("#d-nodict-text").textContent = info.ok ? "" : `${info.error}. Загрузите Excel со словарём кнопкой «Заменить словарь».`;
+  $("#d-dict").textContent = info.ok
+    ? `Словарь: ${nf.format(info.phrases)} фраз. Найдено ${nf.format(s.comments)} ${plural(s.comments, "комментарий", "комментария", "комментариев")} от ${nf.format(s.authors)} ${plural(s.authors, "автора", "авторов", "авторов")}`
+    : "Словарь не загружен";
+  const cats = [{ name: "", n: s.rows }].concat(s.categories);
+  $("#d-cats").innerHTML = info.ok ? cats.map((c) => `<button class="badge ${c.name === dCat ? "badge--accent" : ""}" data-cat="${esc(c.name)}" aria-pressed="${c.name === dCat}">${esc(c.name || "все")} · ${nf.format(c.n)}</button>`).join("") : "";
+  $("#d-body").innerHTML = r.items.map((c) => `<tr>
+    <td class="mono">${esc(fmtDate(c.ts))}</td>
+    <td>${c.account ? "@" + esc(c.account) : ""}</td>
+    <td><a href="${esc(c.post_url)}" target="_blank" rel="noopener" class="mono">${esc(shortcode(c.post_url))}</a></td>
+    <td><a href="${esc(c.profile)}" target="_blank" rel="noopener">${esc(c.username)}</a></td>
+    <td class="text">${c.parent_id ? `<span class="reply-mark" title="ответ">↳ ${c.reply_to ? "@" + esc(c.reply_to) : ""}</span>` : ""}${esc(c.text)}</td>
+    <td>${esc(c.keywords)}</td>
+    <td><span class="badge badge--danger">${esc(c.category)}</span></td>
+    <td>${c.confirm === "нет (проверить)" ? `<span class="badge badge--warning">${esc(c.confirm)}</span>` : esc(c.confirm)}</td></tr>`).join("")
+    || `<tr><td colspan="8"><div class="empty"><div class="empty-title">Ничего не найдено</div>${info.ok ? "В собранных комментариях нет слов из словаря. Попробуйте «Без подтверждения тоже» или соберите больше комментариев" : "Сначала загрузите словарь"}</div></td></tr>`;
+  $("#d-total").textContent = r.total ? `${dOffset + 1}–${Math.min(dOffset + D_LIMIT, r.total)} из ${nf.format(r.total)}` : "";
+  $("#d-prev").disabled = dOffset === 0; $("#d-next").disabled = dOffset + D_LIMIT >= r.total;
+}
+$("#d-cats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; dCat = b.dataset.cat; dOffset = 0; loadDestructive(); });
+$("#d-q").addEventListener("input", () => { clearTimeout(dTimer); dTimer = setTimeout(() => { dOffset = 0; loadDestructive(); }, 250); });
+["#d-account", "#d-wide"].forEach((s) => $(s).addEventListener("change", () => { dOffset = 0; dCat = ""; loadDestructive(); }));
+$("#d-prev").onclick = () => { dOffset = Math.max(0, dOffset - D_LIMIT); loadDestructive(); };
+$("#d-next").onclick = () => { dOffset += D_LIMIT; loadDestructive(); };
+$("#d-dict-file").addEventListener("change", async (e) => {
+  const fd = new FormData(); fd.append("file", e.target.files[0]);
+  try { const r = await api("/api/destructive/dict", { method: "POST", body: fd }); toast(`Словарь заменён: ${nf.format(r.phrases)} фраз. Прежний сохранён как data/Словарь_деструктива_прежний.xlsx`); dOffset = 0; dCat = ""; loadDestructive(); }
+  catch (err) { toast(err.message, "danger"); }
+  e.target.value = "";
+});
+
 /* ---------------- настройки ---------------- */
 function openSettings() {
   $("#settings").open = true;
@@ -684,6 +727,7 @@ $("#clear").onclick = async () => {
 /* ---------------- старт ---------------- */
 pages.home = () => { if (STATUS) refreshStatus(); };
 pages.comments = () => loadComments();
+pages.destructive = () => loadDestructive();
 pages.graph = () => window.Graph?.show();
 
 (async () => {
